@@ -5,7 +5,7 @@ import { daysLeftLabel, sectionLabel, sectionOf, todayIST, type Opp } from "@/li
 
 export const metadata: Metadata = { title: "Command Center · Opportunities" };
 
-/** Opportunities (migration 0045): the college form, each morning's run, and hide / delete for any item. */
+/** Opportunities (migration 0045): the college form, each weekly run, and hide / delete for any item. */
 export default async function CommandOpportunities() {
   const viewer = (await getAutopilotViewer())!;
   const { supabase } = viewer;
@@ -34,7 +34,7 @@ export default async function CommandOpportunities() {
             <CollegeOpportunityForm />
           </section>
           <section className="border border-line bg-surface p-4" data-runs>
-            <h2 className="font-serif text-lg text-ink">Morning runs</h2>
+            <h2 className="font-serif text-lg text-ink">Weekly runs</h2>
             {runs.size === 0 ? <p className="mt-2 text-sm text-ink/60">No automatic runs yet.</p> : (
               <ul className="mt-2 space-y-2 text-sm">
                 {[...runs.entries()].slice(0, 10).map(([id, r]) => (

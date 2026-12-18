@@ -6,16 +6,16 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { createClient } from "@/lib/supabase/server";
 import { CardGrid, FilterBar, OpportunityCard } from "@/components/opportunities/parts";
 import { squadCounts, squadable } from "@/lib/opportunities/squads";
-import { SECTIONS, applyFilters, daysLeft, isNewToday, sectionOf, todayIST, withParams, type Opp, type Params } from "@/lib/opportunities/sections";
+import { SECTIONS, applyFilters, daysLeft, isNewThisWeek, sectionOf, todayIST, withParams, type Opp, type Params } from "@/lib/opportunities/sections";
 
 export const generateMetadata = (): Promise<Metadata> =>
   pageMetadata("opportunities", {
     title: "Opportunities",
-    description: "Hackathons, competitions, internships, fellowships, tech fests and research calls for students, near Meerut and online. Updated every morning.",
+    description: "Hackathons, competitions, internships, fellowships, tech fests and research calls for students, near Meerut and online. Updated every week.",
   });
 
 /**
- * Opportunities in sections (migration 0045): "New today" and "Closing in 3 days" strips, then each section's
+ * Opportunities in sections (migration 0045): "New this week" and "Closing in 3 days" strips, then each section's
  * six best, with "See all". An item stays until its deadline day ends; then it moves to Past (collapsed).
  */
 export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -29,7 +29,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   const all = (data ?? []) as Opp[];
   const squads = await squadCounts(supabase, all.filter(squadable).map((o) => o.id));
   const list = applyFilters(all, p, today);
-  const newToday = list.filter((o) => isNewToday(o, today)).slice(0, 8);
+  const newThisWeek = list.filter((o) => isNewThisWeek(o, today)).slice(0, 8);
   const closing = list.filter((o) => { const d = daysLeft(o.deadline, today); return d !== null && d <= 3; }).slice(0, 8);
   const strip = (title: string, items: Opp[], key: string) => items.length > 0 && (
     <section aria-labelledby={key} className="mb-10" data-strip={key}>
@@ -45,7 +45,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           <Eyebrow>Opportunities</Eyebrow>
           <h1 className="font-serif text-4xl tracking-tight text-ink md:text-5xl">Hackathons, internships, and more.</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink/70">
-            Updated every morning; each one stays until its deadline. Always confirm the details on the organiser&rsquo;s official page before applying.
+            Updated every week; each one stays until its deadline. Always confirm the details on the organiser&rsquo;s official page before applying.
           </p>
         </div>
       </section>
@@ -53,7 +53,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <Section className="py-8 md:py-10">
         <FilterBar p={p} action="/opportunities" count={list.length} />
         <div className="mt-8">
-          {strip("New today", newToday, "new-today")}
+          {strip("New this week", newThisWeek, "new-today")}
           {strip("Closing in 3 days", closing, "closing")}
           {SECTIONS.filter((s) => !p.section || s.key === p.section).map((s) => {
             const items = list.filter((o) => sectionOf(o) === s.key);

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "The tools FusionX members use for code, design, documents, research, data and events: what each one is, why it matters, and how to start in 5 steps.",
 };
 
-/** The public Tools Library (migration 0045): one new tool a day, each page checked (both official links load). */
+/** The public Tools Library (migration 0045): one new tool a week, each page checked (both official links load). */
 export default async function ToolsPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
   const { q, c } = await searchParams;
   const supabase = await createClient();
@@ -28,7 +28,7 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
     <Section className="pb-24 pt-14">
       <NewToolBadge />
       <h1 className="mt-4 font-serif text-4xl tracking-tight text-ink md:text-5xl">The FusionX <span className="text-accent-text">Tools Library</span></h1>
-      <p className="mt-3 max-w-2xl text-ink/75">What each tool is, why it matters for students, and how to start in five steps. A new one is added every day.</p>
+      <p className="mt-3 max-w-2xl text-ink/75">What each tool is, why it matters for students, and how to start in five steps. A new one is added every week.</p>
       <form action="/tools" className="mt-8 flex flex-col gap-3 sm:flex-row" role="search">
         <input type="search" name="q" defaultValue={q} placeholder="Search tools" aria-label="Search tools" className="min-h-11 w-full min-w-0 border border-line bg-paper px-3 text-sm text-ink sm:max-w-md" />
         {c && <input type="hidden" name="c" value={c} />}

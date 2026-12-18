@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { deliverPendingEmails } from "@/lib/email/outbox";
 import { roomConfigured } from "@/lib/interview/livekit";
 import { closeRoom, roomHasPeople } from "@/lib/meetings/livekit";
+import { sendPendingPushes } from "@/lib/push/server";
 import { CRON_DB_TIMEOUT_MS, createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -9,7 +10,8 @@ import { CRON_DB_TIMEOUT_MS, createAdminClient } from "@/lib/supabase/server";
  * pg_cron through pg_net (supabase/setup/meeting_reminders_cron.sql), with the
  * CRON_SECRET as a Bearer token. Writes the reminders due 10 minutes before a
  * start, closes meetings nobody ended or whose room has been empty for 5 minutes
- * (migration 0037), and sends the waiting emails. Safe to call any number of times.
+ * (migration 0037), and sends the waiting emails and phone notifications (the Autopilot job runs only
+ * once a week, so pushes go from here). Safe to call any number of times.
  *
  * Before anything is ended, LiveKit is asked about every room nobody has checked in to
  * for a minute: one with someone connected is marked as occupied, so it stays live.
@@ -40,6 +42,9 @@ export async function GET(request: Request) {
     return Response.json({ error: "The job could not run. Has migration 0032 been run?" }, { status: 500 });
   }
   if (roomConfigured()) for (const id of ((data as { emptied?: string[] } | null)?.emptied ?? [])) await closeRoom(id);
-  const email = await deliverPendingEmails().catch((e: unknown) => ({ state: "failed", sent: 0, error: e instanceof Error ? e.message : "crashed" }));
-  return Response.json({ ok: true, ran_at: new Date().toISOString(), result: data, email: { state: email.state, sent: email.sent } });
+  const [email, push] = await Promise.all([
+    deliverPendingEmails({ timeoutMs: CRON_DB_TIMEOUT_MS }).catch((e: unknown) => ({ state: "failed", sent: 0, error: e instanceof Error ? e.message : "crashed" })),
+    sendPendingPushes({ timeoutMs: CRON_DB_TIMEOUT_MS }).catch(() => 0),
+  ]);
+  return Response.json({ ok: true, ran_at: new Date().toISOString(), result: data, email: { state: email.state, sent: email.sent }, push });
 }

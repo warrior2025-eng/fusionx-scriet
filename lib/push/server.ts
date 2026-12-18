@@ -20,10 +20,10 @@ export function pushConfigured(): boolean {
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL);
 }
 
-export async function vapidKeys(): Promise<Keys | null> {
+export async function vapidKeys(timeoutMs?: number): Promise<Keys | null> {
   if (cached) return cached;
   if (!pushConfigured()) return null;
-  const admin = createAdminClient();
+  const admin = createAdminClient({ timeoutMs });
   const read = async () => {
     const { data } = await admin.from("server_secrets").select("name, value").in("name", ["vapid_public", "vapid_private"]);
     const map = new Map((data ?? []).map((r) => [r.name as string, r.value as string]));
@@ -49,11 +49,14 @@ export async function vapidPublicKey(): Promise<string | null> {
 
 type Claimed = { notification_id: string; user_id: string; title: string; body: string | null; link: string | null; endpoint: string; p256dh: string; auth: string };
 
-/** Sends what is waiting. Gone subscriptions (404/410) are removed. Returns how many were delivered. */
-export async function sendPendingPushes(): Promise<number> {
-  const keys = await vapidKeys();
+/**
+ * Sends what is waiting. Gone subscriptions (404/410) are removed. Returns how many were delivered.
+ * A cron job passes timeoutMs so that a busy database does not keep it waiting.
+ */
+export async function sendPendingPushes({ timeoutMs }: { timeoutMs?: number } = {}): Promise<number> {
+  const keys = await vapidKeys(timeoutMs);
   if (!keys) return 0;
-  const admin = createAdminClient();
+  const admin = createAdminClient({ timeoutMs });
   const { data, error } = await admin.rpc("ap_claim_pushes", { p_limit: 200 });
   if (error) {
     console.error("push queue could not be read:", error.message);
