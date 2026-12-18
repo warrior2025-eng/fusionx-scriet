@@ -41,10 +41,25 @@ export async function createClient() {
  * it bypasses RLS entirely. Reserved for trusted server-only operations
  * (e.g. audit log writes that must succeed regardless of the caller's role).
  */
-export function createAdminClient() {
+export function createAdminClient({ timeoutMs }: { timeoutMs?: number } = {}) {
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { cookies: { getAll: () => [], setAll: () => {} } }
+    {
+      cookies: { getAll: () => [], setAll: () => {} },
+      // A cron job gives up quickly when the database is busy: one that waited for every
+      // call burned the whole month of Vercel compute in two days (Dec 2026).
+      ...(timeoutMs ? { global: { fetch: timedFetch(timeoutMs) } } : {}),
+    }
   );
+}
+
+/** Timeout for the database calls of the cron jobs: they run again a few minutes later anyway. */
+export const CRON_DB_TIMEOUT_MS = 5000;
+
+function timedFetch(ms: number): typeof fetch {
+  return (input, init) => {
+    const timeout = AbortSignal.timeout(ms);
+    return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+  };
 }

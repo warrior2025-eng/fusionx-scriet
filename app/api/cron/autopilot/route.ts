@@ -3,7 +3,7 @@ import { deliverPendingEmails } from "@/lib/email/outbox";
 import { sendPendingPushes } from "@/lib/push/server";
 import { after } from "next/server";
 import { dailyOpportunities, dailyTool, fillIdeaBank, monthlyResearch, nightlyCleanup, refreshAi, weeklyIdeas } from "@/lib/autopilot/auto";
-import { createAdminClient } from "@/lib/supabase/server";
+import { CRON_DB_TIMEOUT_MS, createAdminClient } from "@/lib/supabase/server";
 
 // The morning jobs read pages and wait for the model: up to 5 minutes (Vercel Fluid compute, also on Hobby).
 export const maxDuration = 300;
@@ -44,14 +44,15 @@ export async function GET(request: Request) {
     return Response.json({ ok: true, job, ran_at: new Date().toISOString(), result, email: { state: email.state, sent: email.sent }, push });
   }
 
-  // The idea bank fills in the background (one small part at most once an hour, only while it is low).
-  after(() => fillIdeaBank().catch(() => null));
-  const admin = createAdminClient();
+  const admin = createAdminClient({ timeoutMs: CRON_DB_TIMEOUT_MS });
   const { data, error } = await admin.rpc("autopilot_tick", {});
   if (error) {
     console.error("autopilot run failed:", error.message);
     return Response.json({ error: "The run failed. Has migration 0042 been run?" }, { status: 500 });
   }
+  // The idea bank fills in the background (one small part at most once an hour, only while it is low),
+  // only after the database answered: no AI work while it is busy.
+  after(() => fillIdeaBank().catch(() => null));
   const [email, push] = await Promise.all([
     deliverPendingEmails().catch((e: unknown) => ({ state: "failed", sent: 0, error: e instanceof Error ? e.message : "crashed" })),
     sendPendingPushes().catch(() => 0),
