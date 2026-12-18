@@ -5,53 +5,57 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
--- ── The engine itself, every 15 minutes (needs only pg_cron) ───────────
+-- Everything runs once a week, Saturday 21:00 IST (15:30 UTC), a few minutes apart: it keeps the Vercel
+-- compute low (the free plan ran out in Dec 2026).
+
+-- ── The engine itself, Saturday 20:55 IST (needs only pg_cron) ─────────
 select cron.unschedule(jobid) from cron.job where jobname = 'fx-autopilot';
-select cron.schedule('fx-autopilot', '*/15 * * * *', $$ select public.autopilot_tick(); $$);
+select cron.schedule('fx-autopilot', '25 15 * * 6', $$ select public.autopilot_tick(); $$);
 
 -- ── Website jobs ───────────────────────────────────────────────────────
 -- One helper per call: GET https://fxscriet.com/api/cron/autopilot[?job=…] with the secret.
 select cron.unschedule(jobid) from cron.job where jobname in
   ('fx-autopilot-send', 'fx-autopilot-tools', 'fx-autopilot-opportunities', 'fx-autopilot-cleanup', 'fx-autopilot-ai', 'fx-autopilot-ideas', 'fx-autopilot-research');
 
--- Emails and phone notifications (and the idea bank, at most hourly), every 15 minutes: fewer website calls.
-select cron.schedule('fx-autopilot-send', '*/15 * * * *', $$
+-- Emails and phone notifications and the idea bank, Saturday 21:00 IST (15:30 UTC).
+-- Meeting and interview reminder emails still go out from their own jobs.
+select cron.schedule('fx-autopilot-send', '30 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- Tools Library, 6:00 IST daily (00:30 UTC).
-select cron.schedule('fx-autopilot-tools', '30 0 * * *', $$
+-- Tools Library, Saturday 21:05 IST (15:35 UTC).
+select cron.schedule('fx-autopilot-tools', '35 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=tools',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- Opportunities, 7:00 IST daily (01:30 UTC).
-select cron.schedule('fx-autopilot-opportunities', '30 1 * * *', $$
+-- Opportunities, Saturday 21:10 IST (15:40 UTC).
+select cron.schedule('fx-autopilot-opportunities', '40 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=opportunities',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- Deadline clean-up and 7-day purge, 00:05 IST daily (18:35 UTC the day before).
-select cron.schedule('fx-autopilot-cleanup', '35 18 * * *', $$
+-- Deadline clean-up and 7-day purge, Saturday 21:30 IST (16:00 UTC).
+select cron.schedule('fx-autopilot-cleanup', '0 16 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=cleanup',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- FusionX AI knowledge refresh, 7:30 IST daily (02:00 UTC).
-select cron.schedule('fx-autopilot-ai', '0 2 * * *', $$
+-- FusionX AI knowledge refresh, Saturday 21:15 IST (15:45 UTC).
+select cron.schedule('fx-autopilot-ai', '45 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=ai',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- Project ideas, Sunday 9:00 IST (03:30 UTC Sunday).
-select cron.schedule('fx-autopilot-ideas', '30 3 * * 0', $$
+-- Project ideas, Saturday 21:20 IST (15:50 UTC).
+select cron.schedule('fx-autopilot-ideas', '50 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=ideas',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
 $$);
--- Research topics: every Sunday 9:10 IST; the website runs it only on the first Sunday of the month.
-select cron.schedule('fx-autopilot-research', '40 3 * * 0', $$
+-- Research topics: every Saturday 21:25 IST; the website runs it only in the first 7 days of the month.
+select cron.schedule('fx-autopilot-research', '55 15 * * 6', $$
   select net.http_get(url := 'https://fxscriet.com/api/cron/autopilot?job=research',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'fx_cron_secret')),
     timeout_milliseconds := 290000);
