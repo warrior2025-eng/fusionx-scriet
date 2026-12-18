@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, SlidersHorizontal, Users } from "lucide-react";
 import { squadable, type SquadCount } from "@/lib/opportunities/squads";
-import { FILTERS, FILTER_KEYS, SECTIONS, activeFilters, daysLeft, daysLeftLabel, isNewToday, sectionLabel, sectionOf, type Opp, type Params } from "@/lib/opportunities/sections";
+import { FILTERS, FILTER_KEYS, SECTIONS, activeFilters, daysLeft, daysLeftLabel, isNewThisWeek, sectionLabel, sectionOf, type Opp, type Params } from "@/lib/opportunities/sections";
 import { linkHref } from "@/lib/validation/link";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function OpportunityCard({ o, today, squad }: { o: Opp; today: string; sq
           <span className={cn("border px-2 py-0.5 font-semibold", d !== null && d <= 3 ? "border-amber-600/60 bg-amber-500/10 text-ink" : "border-line text-ink/75")} data-days-left>
             {daysLeftLabel(o.deadline, o.rolling, today)}
           </span>
-          {isNewToday(o, today) && <span className="border border-accent px-2 py-0.5 font-semibold text-accent-text">New today</span>}
+          {isNewThisWeek(o, today) && <span className="border border-accent px-2 py-0.5 font-semibold text-accent-text">New this week</span>}
         </div>
         <h3 className="mt-3 break-words font-serif text-lg leading-snug text-ink">{o.title}</h3>
         <p className="mt-1 break-words text-sm text-ink/70">{o.organizer}</p>
@@ -97,7 +97,7 @@ function Fields({ p, withSection }: { p: Params; withSection: boolean }) {
       {sel("sort", "Sort", "")}
       <fieldset className="flex flex-wrap items-end gap-x-4 gap-y-1 text-sm text-ink/80">
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="prize" value="1" defaultChecked={p.prize === "1"} className="h-5 w-5" /> Has prize / stipend</label>
-        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="new" value="1" defaultChecked={p.new === "1"} className="h-5 w-5" /> New today</label>
+        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="new" value="1" defaultChecked={p.new === "1"} className="h-5 w-5" /> New this week</label>
       </fieldset>
     </div>
   );

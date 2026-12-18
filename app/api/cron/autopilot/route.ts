@@ -22,8 +22,9 @@ const JOBS: Record<string, (force: boolean) => Promise<Record<string, unknown>>>
 /**
  * Autopilot's jobs (migrations 0042–0045), called by Supabase pg_cron through pg_net
  * (supabase/setup/autopilot_cron.sql) with the CRON_SECRET the other jobs already use.
- *  - no ?job: every 5 minutes, autopilot_tick() (master switch, levels, pauses), then waiting emails and pushes.
- *  - ?job=tools (6:00 IST) | opportunities (7:00) | cleanup (00:05) | ai (7:30) | ideas (Sunday 9:00) | research (first Sunday 9:00).
+ *  - no ?job: Saturday 21:00 IST, autopilot_tick() (master switch, levels, pauses), then waiting emails and pushes.
+ *    (pg_cron also runs autopilot_tick() in the database every 15 minutes; that one never calls the website.)
+ *  - ?job=tools (Saturday 21:05 IST) | opportunities (21:10) | ai (21:15) | ideas (21:20) | research (21:25, first 7 days of the month) | cleanup (21:30).
  * Each job respects the master switch, its own pause, its level and the daily AI cap, and logs what it did.
  */
 export async function GET(request: Request) {
@@ -54,8 +55,8 @@ export async function GET(request: Request) {
   // only after the database answered: no AI work while it is busy.
   after(() => fillIdeaBank().catch(() => null));
   const [email, push] = await Promise.all([
-    deliverPendingEmails().catch((e: unknown) => ({ state: "failed", sent: 0, error: e instanceof Error ? e.message : "crashed" })),
-    sendPendingPushes().catch(() => 0),
+    deliverPendingEmails({ timeoutMs: CRON_DB_TIMEOUT_MS }).catch((e: unknown) => ({ state: "failed", sent: 0, error: e instanceof Error ? e.message : "crashed" })),
+    sendPendingPushes({ timeoutMs: CRON_DB_TIMEOUT_MS }).catch(() => 0),
   ]);
   return Response.json({ ok: true, ran_at: new Date().toISOString(), result: data, email: { state: email.state, sent: email.sent }, push });
 }

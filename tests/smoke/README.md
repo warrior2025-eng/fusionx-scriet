@@ -74,7 +74,7 @@ Each run needs a fresh database (step 1 again). `FX_PG` must point to a folder w
 - **Automatic ideas, opportunities and tools (PR 4):**
   - Sunday (mocked): 15 levelled ideas for everyone, each scored 7 or more, near-duplicates dropped, the week 1 level mix, one notification per member.
   - Every member type sees the same 15. "Not for me" hides one. "Accept and start" makes a public project, "In progress · Started by …".
-  - 7:00 (mocked): only items with a loading link, a future deadline and a mode are published, in their sections, with the reason for each one left out. New today, days left, filters in the URL, See all, and Past after the deadline.
+  - 7:00 (mocked): only items with a loading link, a future deadline and a mode are published, in their sections, with the reason for each one left out. New this week, days left, filters in the URL, See all, and Past after the deadline.
   - A college opportunity added from Command Center. The Automations card pauses one job only.
   - Tools Library: 12 seeded pages, search, categories, the home section, the daily tool (both links checked, no prices). A deleted tool shows "no longer listed", goes on the do-not-add list, and can be restored.
   - FusionX AI: 9 example questions answered from public data with links, never a closed or hidden item; private questions declined; Groq answers when Gemini fails; the chat keeps working when the automations reach their AI cap. The answers are saved to `fx-ai-answers.json` in the system temp folder.

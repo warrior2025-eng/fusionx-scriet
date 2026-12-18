@@ -5,12 +5,14 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
--- Everything runs once a week, Saturday 21:00 IST (15:30 UTC), a few minutes apart: it keeps the Vercel
--- compute low (the free plan ran out in Dec 2026).
+-- The website jobs run once a week, Saturday 21:00 IST (15:30 UTC), a few minutes apart: it keeps the Vercel
+-- compute low (the free plan ran out in Dec 2026). The engine runs inside the database and never calls the
+-- website, so it stays every 15 minutes (task offers, reminders, check-ins, the daily digest, the weekly email).
+-- Emails and phone notifications go out from the meeting reminder job, every minute.
 
--- ── The engine itself, Saturday 20:55 IST (needs only pg_cron) ─────────
+-- ── The engine itself, every 15 minutes (needs only pg_cron) ─────────
 select cron.unschedule(jobid) from cron.job where jobname = 'fx-autopilot';
-select cron.schedule('fx-autopilot', '25 15 * * 6', $$ select public.autopilot_tick(); $$);
+select cron.schedule('fx-autopilot', '*/15 * * * *', $$ select public.autopilot_tick(); $$);
 
 -- ── Website jobs ───────────────────────────────────────────────────────
 -- One helper per call: GET https://fxscriet.com/api/cron/autopilot[?job=…] with the secret.

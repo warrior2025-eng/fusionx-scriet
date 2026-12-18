@@ -56,7 +56,14 @@ export function daysLeftLabel(deadline: string | null | undefined, rolling?: boo
   if (d === null) return rolling ? "Rolling" : "No deadline stated";
   return d === 0 ? "Closes today" : d === 1 ? "1 day left" : `${d} days left`;
 }
-export const isNewToday = (o: Opp, today = todayIST()) => !!o.first_published_at && new Date(o.first_published_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === today;
+/** First published in the last 7 days (IST): the weekly run adds them on Saturday night. */
+export const isNewThisWeek = (o: Opp, today = todayIST()) => {
+  if (!o.first_published_at) return false;
+  const day = new Date(o.first_published_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const from = new Date(`${today}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 6);
+  return day >= from.toISOString().slice(0, 10);
+};
 
 /** Only what is still open: no past deadline (end of that day, IST). */
 export const stillOpen = (o: Opp, today = todayIST()) => !o.deadline || o.deadline >= today;
@@ -84,7 +91,7 @@ export function applyFilters(list: Opp[], p: Params, today = todayIST()): Opp[] 
     if (p.eligibility && (o.eligibility_level ?? "not_stated") !== p.eligibility) return false;
     if (p.prize === "1" && !o.has_prize) return false;
     if (p.hub && !(o.hubs ?? []).includes(p.hub)) return false;
-    if (p.new === "1" && !isNewToday(o, today)) return false;
+    if (p.new === "1" && !isNewThisWeek(o, today)) return false;
     if (p.source && (o.source ?? "manual") !== p.source) return false;
     return true;
   });

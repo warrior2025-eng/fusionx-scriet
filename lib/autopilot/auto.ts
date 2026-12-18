@@ -5,7 +5,7 @@ import { PROJECT_FIELDS, RESEARCH_FIELDS, askJson, distanceKm, ideaEngineConfigu
 
 /**
  * Autopilot, automatic (migration 0045). SERVER ONLY. Each job runs at its time from the cron route:
- *   tools 6:00 · opportunities 7:00 · AI knowledge 7:30 · ideas Sunday 9:00 · research first Sunday 9:00 (IST)
+ *   every Saturday (IST): tools 21:05 · opportunities 21:10 · AI knowledge 21:15 · ideas 21:20 · research 21:25 (first 7 days)
  * and respects the master switch, its own pause, its level (Auto / Suggest / Manual) and the daily AI cap.
  * Everything it writes is labelled "auto"; links are shown only after they load (HTTP 200).
  */
@@ -40,7 +40,7 @@ export async function linkLoads(url: string): Promise<boolean> {
   return false;
 }
 
-// ── Ideas: 15 every Sunday, levelled ────────────────────────────────────
+// ── Ideas: 15 every Saturday night, levelled ────────────────────────────────────
 
 /** How many ideas per level (1–5) this week: mostly beginner at first, one step up every 4 weeks, at most 3 at level 5. */
 export function levelMix(week: number, total = 15, likedLevel: number | null = null): number[] {
@@ -131,7 +131,7 @@ ${ideas.map((x, i) => `${i}. [L${x.level}] ${x.title}: ${x.pitch} | MVP: ${x.mvp
 }
 
 /**
- * The idea bank: scored ideas made ahead of time, a little at a time, whenever the free AI answers. Sunday (and
+ * The idea bank: scored ideas made ahead of time, a little at a time, whenever the free AI answers. Saturday (and
  * "Run now") deliver from it at once, so a busy AI at that moment no longer stops the delivery.
  * Bank rows are idea_drafts with status "draft", no batch date, and data.bank = true.
  */
@@ -242,7 +242,7 @@ export async function weeklyIdeas(force = false): Promise<Record<string, unknown
   return { state: deliver ? "delivered" : "suggested", count: total, week: c.week, mix, from_bank: fromBank.length };
 }
 
-/** First Sunday of the month: research topics to everyone's My work (members start them themselves; the core team helps). */
+/** First Saturday of the month: research topics to everyone's My work (members start them themselves; the core team helps). */
 export async function monthlyResearch(force = false): Promise<Record<string, unknown>> {
   if (!ideaEngineConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { state: "not_configured" };
   const d = new Date(`${todayIST()}T00:00:00Z`);
@@ -263,7 +263,7 @@ export async function monthlyResearch(force = false): Promise<Record<string, unk
   return { state: "done", count: n };
 }
 
-// ── Opportunities: every morning, published only when checked ──────────
+// ── Opportunities: every Saturday night, published only when checked ──────────
 
 const SECTION_CATEGORY: Record<string, string> = {
   hackathon: "hackathon", competition: "competition", contest: "competition", quiz: "competition", ideathon: "ideathon", "innovation challenge": "innovation_challenge",
@@ -412,7 +412,7 @@ ${texts.join("\n\n").slice(0, 60_000)}`;
   return { state: "done", run, published, skipped, reasons, found: feeds.counts, from_pages: pageItems.length };
 }
 
-// ── Tools Library: one new tool a day ───────────────────────────────────
+// ── Tools Library: one new tool a week ───────────────────────────────────
 
 const FREE = ["Free", "Free plan available", "Check pricing on the official site"];
 const PRICE = /(₹|\$|€|£|\b\d+\s*(rs|inr|usd|per month|\/mo|a month)\b)/i;
@@ -479,7 +479,7 @@ export async function nightlyCleanup(): Promise<Record<string, unknown>> {
   return { closed, purged };
 }
 
-/** 7:30 IST: FusionX AI re-reads its public knowledge (unless its refresh is paused). */
+/** Saturday 21:15 IST: FusionX AI re-reads its public knowledge (unless its refresh is paused). */
 export async function refreshAi(): Promise<Record<string, unknown>> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { state: "not_configured" };
   const admin = createAdminClient();

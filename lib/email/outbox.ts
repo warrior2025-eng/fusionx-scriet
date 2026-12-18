@@ -33,13 +33,14 @@ export async function emailStatus(): Promise<{ configured: boolean; enabled: boo
  * A notification whose last send failed is left until its wait is over
  * (15 minutes, 6 hours, then a day at a time); `force` tries it now.
  */
-export async function deliverPendingEmails({ force = false }: { force?: boolean } = {}): Promise<DeliveryReport> {
+export async function deliverPendingEmails({ force = false, timeoutMs }: { force?: boolean; timeoutMs?: number } = {}): Promise<DeliveryReport> {
   const config = emailConfig();
   if (!config || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { state: "not_configured", sent: 0 };
 
   // The switch and the site's name, read with the service client: this runs
   // after the response and must not depend on the request that caused it.
-  const supabase = createAdminClient();
+  // A cron job passes timeoutMs so that a busy database does not keep it waiting.
+  const supabase = createAdminClient({ timeoutMs });
   const [{ data: stored }, { data: organization }] = await Promise.all([
     supabase.from("site_content").select("value").eq("key", "email.settings").maybeSingle(),
     supabase.from("organization_settings").select("chapter_name").maybeSingle(),

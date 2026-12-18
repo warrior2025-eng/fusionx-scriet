@@ -4,11 +4,11 @@ import { LinkButton } from "@/components/ui/button";
 import { ToolCard, isNewThisWeek, type ToolRow } from "./tool-card";
 import { createClient } from "@/lib/supabase/server";
 
-/** "New · a tool added every day": the badge on the Tools Library headings (home and /tools). */
+/** "New · a tool added every week": the badge on the Tools Library headings (home and /tools). */
 export function NewToolBadge() {
   return (
     <p className="inline-flex items-center gap-2 border border-accent/50 bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent-text">
-      <Sparkles size={14} aria-hidden /> New · a tool added every day
+      <Sparkles size={14} aria-hidden /> New · a tool added every week
     </p>
   );
 }

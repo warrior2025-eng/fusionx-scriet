@@ -277,12 +277,12 @@ export default async function MyWorkPage({ searchParams }: { searchParams: Promi
         )}
 
         {/* ── Ideas: the main thing to pick from ── */}
-        <Block id="ideas" title={`Ideas for you (${current.length})`} hint="New every Sunday. Each one says until when you can pick it.">
+        <Block id="ideas" title={`Ideas for you (${current.length})`} hint="New every Saturday night. Each one says until when you can pick it.">
           <nav aria-label="Idea filter" className="mb-3 flex gap-2 text-sm">
             <Link href="/my-work#ideas" className={`inline-flex min-h-11 items-center border px-3 ${ideaFilter !== "mine" ? "border-ink text-ink" : "border-line text-ink/70"}`}>All</Link>
             <Link href="/my-work?ideas=mine#ideas" className={`inline-flex min-h-11 items-center border px-3 ${ideaFilter === "mine" ? "border-ink text-ink" : "border-line text-ink/70"}`}>Suits my skills</Link>
           </nav>
-          {current.length === 0 ? <Empty>No ideas yet. New ones arrive every Sunday morning.</Empty> : (
+          {current.length === 0 ? <Empty>No ideas yet. New ones arrive every Saturday night.</Empty> : (
             <ul className="grid items-start gap-3 md:grid-cols-2" data-ideas-for-you>{current.map((i) => <li key={i.id} className="min-w-0"><IdeaCard idea={i} /></li>)}</ul>
           )}
           {archive.length > 0 && (
