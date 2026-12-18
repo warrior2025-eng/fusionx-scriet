@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { deliverPendingEmails } from "@/lib/email/outbox";
 import { roomConfigured } from "@/lib/interview/livekit";
 import { closeRoom, roomHasPeople } from "@/lib/meetings/livekit";
-import { createAdminClient } from "@/lib/supabase/server";
+import { CRON_DB_TIMEOUT_MS, createAdminClient } from "@/lib/supabase/server";
 
 /**
  * The meeting reminder job (migration 0032), called every minute by Supabase
@@ -22,9 +22,14 @@ export async function GET(request: Request) {
   if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ error: "SUPABASE_SERVICE_ROLE_KEY is not set" }, { status: 503 });
 
-  const admin = createAdminClient();
+  const admin = createAdminClient({ timeoutMs: CRON_DB_TIMEOUT_MS });
   if (roomConfigured()) {
-    const { data: ids } = await admin.rpc("meeting_rooms_to_check");
+    const { data: ids, error: busy } = await admin.rpc("meeting_rooms_to_check");
+    // Database busy or down: stop here, the next run comes in a few minutes.
+    if (busy) {
+      console.error("meeting reminders skipped:", busy.message);
+      return Response.json({ error: "The database is busy, try again later." }, { status: 503 });
+    }
     const occupied: string[] = [];
     for (const id of (ids ?? []) as string[]) if (await roomHasPeople(id)) occupied.push(id);
     if (occupied.length) await admin.rpc("meeting_mark_occupied", { p_ids: occupied });

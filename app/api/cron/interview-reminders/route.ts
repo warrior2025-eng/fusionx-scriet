@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { deliverPendingEmails } from "@/lib/email/outbox";
-import { createAdminClient } from "@/lib/supabase/server";
+import { CRON_DB_TIMEOUT_MS, createAdminClient } from "@/lib/supabase/server";
 
 /**
  * The interview reminder job (migration 0027), meant to be called every
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ error: "SUPABASE_SERVICE_ROLE_KEY is not set" }, { status: 503 });
 
-  const { data, error } = await createAdminClient().rpc("send_interview_reminders");
+  const { data, error } = await createAdminClient({ timeoutMs: CRON_DB_TIMEOUT_MS }).rpc("send_interview_reminders");
   if (error) {
     console.error("interview reminders failed:", error.message);
     return Response.json({ error: "The job could not run. Has migration 0027 been run?" }, { status: 500 });
